@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome | Training Feedback System{% endblock %}
+
+{% block layout %}
+<div class="participant-wrapper">
+  <nav class="participant-navbar">
+    <div class="container d-flex justify-content-between align-items-center">
+      <a href="{{ url_for('welcome') }}" class="brand-title">
+        <span class="brand-badge">F</span>
+        <span>Training Feedback Portal</span>
+      </a>
+      <a href="{{ url_for('admin_login') }}" class="btn btn-outline-secondary btn-sm">
+        Admin Login
+      </a>
+    </div>
+  </nav>
+
+  <main class="container my-auto py-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-6 col-md-8">
+        <div class="feedback-card">
+          <div class="mb-4">
+            <span class="badge text-bg-primary mb-2">Participant Feedback</span>
+            <h1 class="h3 fw-bold mb-2">Welcome to the Training Feedback Form</h1>
+            <p class="text-muted mb-0">
+              Your feedback helps us improve our training sessions. Please enter your details below to begin the 5-question survey.
+            </p>
+          </div>
+
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+
+          <form method="POST" action="{{ url_for('welcome') }}" novalidate>
+            <div class="mb-3">
+              <label for="participant_name" class="form-label fw-semibold">
+                Full Name <span class="text-danger">*</span>
+              </label>
+              <input
+                type="text"
+                class="form-control form-control-lg"
+                id="participant_name"
+                name="participant_name"
+                placeholder="Enter your full name"
+                value="{{ form_data.get('participant_name', '') }}"
+                maxlength="120"
+                required
+              />
+            </div>
+
+            <div class="mb-3">
+              <label for="email" class="form-label fw-semibold">
+                Email Address <span class="text-muted fw-normal">(Optional)</span>
+              </label>
+              <input
+                type="email"
+                class="form-control"
+                id="email"
+                name="email"
+                placeholder="you@example.com"
+                value="{{ form_data.get('email', '') }}"
+              />
+              <div class="form-text">Used only to prevent duplicate submissions.</div>
+            </div>
+
+            <div class="mb-4">
+              <label for="department" class="form-label fw-semibold">
+                Department / Organization <span class="text-muted fw-normal">(Optional)</span>
+              </label>
+              <input
+                type="text"
+                class="form-control"
+                id="department"
+                name="department"
+                placeholder="e.g., Computer Science, Engineering"
+                value="{{ form_data.get('department', '') }}"
+              />
+            </div>
+
+            <div class="d-grid">
+              <button type="submit" class="btn btn-primary btn-lg fw-semibold">
+                Start Feedback &rarr;
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

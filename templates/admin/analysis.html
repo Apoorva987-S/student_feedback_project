@@ -1,0 +1,189 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Feedback Analysis | Admin Dashboard{% endblock %}
+{% block page_title %}Question-Wise Feedback Analysis{% endblock %}
+
+{% block admin_content %}
+<!-- Summary Banner -->
+<div class="panel-card mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <h2 class="h6 fw-bold mb-1">Training Feedback Overview</h2>
+      <p class="text-muted mb-0">{{ stats.overall_summary }}</p>
+    </div>
+    <div class="d-flex gap-2">
+      <span class="badge text-bg-primary px-3 py-2">{{ stats.total_participants }} Participant(s)</span>
+      <span class="badge text-bg-dark px-3 py-2">{{ stats.total_responses }} Total Responses</span>
+    </div>
+  </div>
+</div>
+
+<!-- Question-Wise Detailed Cards & Charts -->
+{% for q in question_analysis %}
+<div class="panel-card mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <span class="badge text-bg-primary mb-1">Question {{ q.question_id }}</span>
+      <h2 class="h5 fw-bold mb-0">{{ q.question }}</h2>
+    </div>
+    <div class="text-end">
+      <span class="badge text-bg-light border text-dark">
+        {{ q.total }} Response(s)
+      </span>
+      {% if q.top_option %}
+      <span class="badge text-bg-secondary ms-1">
+        Top: {{ q.top_option }}
+      </span>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Stacked Color Distribution Bar -->
+  <div class="stacked-bar mb-4" title="Question {{ q.question_id }} Distribution">
+    {% for opt in q.options %}
+      {% if opt.percentage > 0 %}
+      <div
+        style="width: {{ opt.percentage }}%; background-color: {{ opt.color }};"
+        title="{{ opt.label }}: {{ opt.count }} ({{ opt.percentage }}%)"
+      ></div>
+      {% endif %}
+    {% endfor %}
+  </div>
+
+  <div class="row g-4 align-items-center">
+    <div class="col-lg-7">
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Response Option</th>
+              <th class="text-center">Participants</th>
+              <th class="text-center">Percentage</th>
+              <th style="min-width: 140px;">Share</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for opt in q.options %}
+            <tr>
+              <td>
+                <span
+                  class="badge px-2 py-1"
+                  style="background-color: {{ opt.bg }}; color: {{ opt.text_color }}; border: 1px solid {{ opt.color }}40;"
+                >
+                  <span
+                    class="d-inline-block rounded-circle me-1"
+                    style="width: 8px; height: 8px; background-color: {{ opt.color }};"
+                  ></span>
+                  {{ opt.label }}
+                </span>
+              </td>
+              <td class="text-center fw-semibold">{{ opt.count }}</td>
+              <td class="text-center">{{ opt.percentage }}%</td>
+              <td>
+                <div class="progress" style="height: 8px;">
+                  <div
+                    class="progress-bar"
+                    style="width: {{ opt.percentage }}%; background-color: {{ opt.color }};"
+                  ></div>
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="col-lg-5">
+      <div class="chart-container" style="height: 220px;">
+        <canvas id="analysisChart{{ q.question_id }}"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+{% endfor %}
+
+<!-- Question 5 Additional Training Topics -->
+<div class="panel-card">
+  <h2 class="h6 fw-bold mb-3">Question 5: Specific Topics Suggested for Further Training</h2>
+  {% if q5_comments %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Participant</th>
+          <th>Response</th>
+          <th>Suggested Topic</th>
+          <th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in q5_comments %}
+        {% set st = get_option_style(item.response) %}
+        <tr>
+          <td class="fw-semibold">
+            <a href="{{ url_for('admin_participant_detail', participant_id=item.participant_id) }}">
+              {{ item.participant_name }}
+            </a>
+          </td>
+          <td>
+            <span class="badge" style="background-color: {{ st.bg }}; color: {{ st.text_color }};">
+              {{ item.response }}
+            </span>
+          </td>
+          <td>{{ item.additional_comments }}</td>
+          <td class="small text-muted">{{ item.submission_date }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted mb-0">No specific training topics have been suggested yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const questionData = {{ question_analysis | tojson }};
+  questionData.forEach((q) => {
+    const ctx = document.getElementById("analysisChart" + q.question_id);
+    if (!ctx) return;
+
+    const isPie = q.question_id === 5;
+    new Chart(ctx, {
+      type: isPie ? "pie" : "bar",
+      data: {
+        labels: q.options.map((o) => o.label),
+        datasets: [{
+          label: "Participants",
+          data: q.options.map((o) => o.count),
+          backgroundColor: q.options.map((o) => o.color),
+          borderWidth: isPie ? 2 : 0,
+          borderColor: "#ffffff",
+          borderRadius: isPie ? 0 : 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            display: isPie,
+            position: "bottom"
+          }
+        },
+        scales: isPie ? {} : {
+          y: {
+            beginAtZero: true,
+            ticks: { precision: 0 }
+          }
+        }
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

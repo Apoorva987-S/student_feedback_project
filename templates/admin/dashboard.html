@@ -1,0 +1,183 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Admin Dashboard | Feedback Management System{% endblock %}
+{% block page_title %}Dashboard Overview{% endblock %}
+
+{% block admin_content %}
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-md-6 col-xl-3">
+    <div class="stat-card">
+      <div class="text-muted small fw-semibold text-uppercase">Total Participants</div>
+      <div class="stat-value mt-1 text-primary">{{ stats.total_participants }}</div>
+      <div class="text-muted small mt-1">Registered feedback respondents</div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-xl-3">
+    <div class="stat-card">
+      <div class="text-muted small fw-semibold text-uppercase">Total Responses</div>
+      <div class="stat-value mt-1 text-dark">{{ stats.total_responses }}</div>
+      <div class="text-muted small mt-1">{{ stats.total_submissions }} completed form(s)</div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-xl-3">
+    <div class="stat-card" style="border-left: 4px solid #2563eb;">
+      <div class="text-muted small fw-semibold text-uppercase">Further Training Needed</div>
+      <div class="stat-value mt-1 text-primary">{{ stats.q5_yes_count }}</div>
+      <div class="text-muted small mt-1">{{ stats.q5_yes_pct }}% selected Yes on Q5</div>
+    </div>
+  </div>
+
+  <div class="col-md-6 col-xl-3">
+    <div class="stat-card" style="border-left: 4px solid #16a34a;">
+      <div class="text-muted small fw-semibold text-uppercase">Suggested Topics</div>
+      <div class="stat-value mt-1" style="color: #16a34a;">{{ stats.q5_topics_count }}</div>
+      <div class="text-muted small mt-1">Specific Q5 topic requests</div>
+    </div>
+  </div>
+</div>
+
+<!-- Overall Training Feedback Summary -->
+<div class="panel-card mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <h2 class="h6 fw-bold mb-1">Overall Training Feedback Summary</h2>
+      <p class="mb-0 text-muted">{{ stats.overall_summary }}</p>
+    </div>
+    <a href="{{ url_for('admin_analysis') }}" class="btn btn-sm btn-primary">
+      View Full Analysis &rarr;
+    </a>
+  </div>
+</div>
+
+<!-- Question-Wise Summary Charts -->
+<div class="row g-4 mb-4">
+  {% for q in question_analysis %}
+  <div class="{% if loop.last %}col-12{% else %}col-lg-6{% endif %}">
+    <div class="panel-card h-100">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+        <div>
+          <span class="badge text-bg-light border text-dark mb-1">Question {{ q.question_id }}</span>
+          <h2 class="h6 fw-bold mb-0">{{ q.question }}</h2>
+        </div>
+        <span class="text-muted small text-nowrap">{{ q.total }} response(s)</span>
+      </div>
+      <div class="chart-container" style="height: 240px;">
+        <canvas id="dashChart{{ q.question_id }}"></canvas>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Recent Submissions -->
+<div class="panel-card">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="h6 fw-bold mb-0">Recent Participant Submissions</h2>
+    <a href="{{ url_for('admin_participants') }}" class="btn btn-sm btn-outline-primary">
+      View All Participants
+    </a>
+  </div>
+
+  {% if recent_participants %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>ID</th>
+          <th>Participant Name</th>
+          <th>Department</th>
+          <th>Submission Date</th>
+          <th>Q2 Rating</th>
+          <th>Q5 Further Training</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in recent_participants %}
+        {% set q2_style = get_option_style(p.q2_response) %}
+        {% set q5_style = get_option_style(p.q5_response) %}
+        <tr>
+          <td>#{{ p.participant_id }}</td>
+          <td class="fw-semibold">{{ p.participant_name }}</td>
+          <td>{{ p.department or '—' }}</td>
+          <td class="small text-muted">{{ p.submission_date }}</td>
+          <td>
+            {% if p.q2_response %}
+              <span class="badge" style="background-color: {{ q2_style.bg }}; color: {{ q2_style.text_color }};">
+                {{ p.q2_response }}
+              </span>
+            {% else %}—{% endif %}
+          </td>
+          <td>
+            {% if p.q5_response %}
+              <span class="badge" style="background-color: {{ q5_style.bg }}; color: {{ q5_style.text_color }};">
+                {{ p.q5_response }}
+              </span>
+            {% else %}—{% endif %}
+          </td>
+          <td class="text-end">
+            <a
+              href="{{ url_for('admin_participant_detail', participant_id=p.participant_id) }}"
+              class="btn btn-sm btn-outline-secondary"
+            >
+              View Details
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted mb-0">No participant feedback has been submitted yet.</p>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const questionData = {{ question_analysis | tojson }};
+
+  questionData.forEach((q) => {
+    const ctx = document.getElementById("dashChart" + q.question_id);
+    if (!ctx) return;
+
+    const isPie = q.question_id === 5;
+    new Chart(ctx, {
+      type: isPie ? "doughnut" : "bar",
+      data: {
+        labels: q.options.map((o) => o.label),
+        datasets: [{
+          label: "Participants",
+          data: q.options.map((o) => o.count),
+          backgroundColor: q.options.map((o) => o.color),
+          borderWidth: isPie ? 2 : 0,
+          borderColor: "#ffffff",
+          borderRadius: isPie ? 0 : 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            display: isPie,
+            position: "bottom"
+          }
+        },
+        scales: isPie ? {} : {
+          y: {
+            beginAtZero: true,
+            ticks: { precision: 0 }
+          }
+        }
+      }
+    });
+  });
+});
+</script>
+{% endblock %}

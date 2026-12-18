@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+
+{% block title %}Question {{ q_num }} of {{ total_questions }} | Training Feedback{% endblock %}
+
+{% block layout %}
+<div class="participant-wrapper">
+  <nav class="participant-navbar">
+    <div class="container d-flex justify-content-between align-items-center">
+      <a href="{{ url_for('welcome') }}" class="brand-title">
+        <span class="brand-badge">F</span>
+        <span>Training Feedback Portal</span>
+      </a>
+      <span class="text-muted small">
+        Participant: <strong>{{ participant_info.name }}</strong>
+      </span>
+    </div>
+  </nav>
+
+  <main class="container my-auto py-5">
+    <div class="row justify-content-center">
+      <div class="col-lg-8 col-md-10">
+        <div class="feedback-card">
+          <!-- Progress Indicator -->
+          <div class="mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-semibold text-primary">
+                Question {{ q_num }} of {{ total_questions }}
+              </span>
+              <span class="text-muted small">
+                {{ ((q_num / total_questions) * 100) | round | int }}%
+              </span>
+            </div>
+            <div class="step-progress" role="progressbar" aria-valuenow="{{ q_num }}" aria-valuemin="1" aria-valuemax="{{ total_questions }}">
+              <div
+                class="step-progress-bar h-100"
+                style="width: {{ (q_num / total_questions) * 100 }}%;"
+              ></div>
+            </div>
+          </div>
+
+          {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+              {% for category, message in messages %}
+                <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+
+          <div id="clientValidationError" class="alert alert-danger d-none" role="alert">
+            Please select an option before continuing.
+          </div>
+
+          <form id="questionForm" method="POST" action="{{ url_for('feedback_question', q_num=q_num) }}" novalidate>
+            <h2 class="h4 fw-bold mb-4">
+              Q{{ question.id }}. {{ question.text }}
+            </h2>
+
+            <div class="option-grid {% if question.options | length == 5 %}option-grid-5{% endif %} mb-4">
+              {% for opt in question.options %}
+              <label
+                class="option-card"
+                for="opt-{{ loop.index }}"
+                data-color="{{ opt.color }}"
+                data-bg="{{ opt.bg }}"
+                data-text-color="{{ opt.text_color }}"
+              >
+                <input
+                  type="radio"
+                  id="opt-{{ loop.index }}"
+                  name="response"
+                  value="{{ opt.label }}"
+                  {% if saved_response == opt.label %}checked{% endif %}
+                />
+                <span class="option-dot" style="background-color: {{ opt.color }};"></span>
+                <span class="option-label">{{ opt.label }}</span>
+              </label>
+              {% endfor %}
+            </div>
+
+            {% if question.has_comments %}
+            <div
+              id="q5CommentsGroup"
+              class="mb-4 {% if saved_response != 'Yes' %}d-none{% endif %}"
+            >
+              <label for="additional_comments" class="form-label fw-semibold">
+                Please mention the specific topic on which you need further training.
+              </label>
+              <textarea
+                class="form-control"
+                id="additional_comments"
+                name="additional_comments"
+                rows="3"
+                placeholder="Enter the specific topic..."
+              >{{ saved_comments }}</textarea>
+            </div>
+            {% endif %}
+
+            <div class="d-flex justify-content-between align-items-center pt-2">
+              {% if q_num > 1 %}
+                <button type="submit" name="action" value="prev" class="btn btn-outline-secondary px-4">
+                  &larr; Previous
+                </button>
+              {% else %}
+                <a href="{{ url_for('welcome') }}" class="btn btn-outline-secondary px-4">
+                  &larr; Edit Details
+                </a>
+              {% endif %}
+
+              {% if q_num < total_questions %}
+                <button type="submit" name="action" value="next" class="btn btn-primary px-4 fw-semibold">
+                  Next &rarr;
+                </button>
+              {% else %}
+                <button type="submit" name="action" value="submit" class="btn btn-success px-4 fw-semibold">
+                  Submit Feedback &#10003;
+                </button>
+              {% endif %}
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "admin/base_admin.html" %}
+
+{% block title %}Participant Feedback | Admin Dashboard{% endblock %}
+{% block page_title %}All Participant Feedback{% endblock %}
+
+{% block admin_content %}
+<div class="panel-card">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+      <h2 class="h6 fw-bold mb-1">Submitted Feedback Records</h2>
+      <p class="text-muted small mb-0">
+        Showing {{ participants | length }} participant submission(s)
+      </p>
+    </div>
+
+    <form method="GET" action="{{ url_for('admin_participants') }}" class="d-flex gap-2">
+      <input
+        type="text"
+        name="q"
+        class="form-control form-control-sm"
+        placeholder="Search name, email, dept..."
+        value="{{ search_query }}"
+      />
+      <button type="submit" class="btn btn-sm btn-primary">Search</button>
+      {% if search_query %}
+        <a href="{{ url_for('admin_participants') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+      {% endif %}
+    </form>
+  </div>
+
+  {% if participants %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>ID</th>
+          <th>Participant Name</th>
+          <th>Email</th>
+          <th>Department</th>
+          <th>Submission Date</th>
+          <th>Responses</th>
+          <th>Q5 Training Needed</th>
+          <th class="text-end">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in participants %}
+        {% set q5_style = get_option_style(p.q5_response) %}
+        <tr>
+          <td>#{{ p.participant_id }}</td>
+          <td class="fw-semibold">{{ p.participant_name }}</td>
+          <td class="small text-muted">{{ p.email or '—' }}</td>
+          <td>{{ p.department or '—' }}</td>
+          <td class="small text-muted">{{ p.submission_date }}</td>
+          <td>
+            <span class="badge text-bg-light border text-dark">
+              {{ p.response_count }} / 5 answered
+            </span>
+          </td>
+          <td>
+            {% if p.q5_response %}
+              <span class="badge" style="background-color: {{ q5_style.bg }}; color: {{ q5_style.text_color }};">
+                {{ p.q5_response }}
+              </span>
+            {% else %}—{% endif %}
+          </td>
+          <td class="text-end">
+            <a
+              href="{{ url_for('admin_participant_detail', participant_id=p.participant_id) }}"
+              class="btn btn-sm btn-outline-primary"
+            >
+              View Responses
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-muted mb-0">No matching participant feedback records found.</p>
+  {% endif %}
+</div>
+{% endblock %}
